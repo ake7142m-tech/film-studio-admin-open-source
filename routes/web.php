@@ -7,6 +7,7 @@ use App\Http\Controllers\Admin\MovieController;
 use App\Http\Controllers\Admin\PaymentMethodController;
 use App\Http\Controllers\Api\MovieApiController;
 use App\Http\Controllers\Api\PaymentApiController;
+use App\Http\Controllers\Api\PublicSeriesApiController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\IntegrationController;
@@ -19,6 +20,21 @@ Route::prefix('api')->middleware('throttle:60,1')->group(function () {
     Route::get('genres', [MovieApiController::class, 'genres']);
     Route::get('movies', [MovieApiController::class, 'index']);
     Route::get('movies/{slug}', [MovieApiController::class, 'show'])->where('slug', '[A-Za-z0-9_-]+');
+
+    // Public data-provider API for client websites. Draft and archived items stay private.
+    Route::get('public/home', [PublicSeriesApiController::class, 'home']);
+    Route::get('public/platforms', [PublicSeriesApiController::class, 'platforms']);
+    Route::get('public/categories', [PublicSeriesApiController::class, 'categories']);
+    Route::get('public/series', [PublicSeriesApiController::class, 'series']);
+    Route::get('public/search', [PublicSeriesApiController::class, 'series']);
+    Route::get('public/series/{id}', [PublicSeriesApiController::class, 'show'])->whereNumber('id');
+    Route::get('public/series/{id}/episodes', [PublicSeriesApiController::class, 'episodes'])->whereNumber('id');
+    Route::post('public/episodes/{id}/play', [PublicSeriesApiController::class, 'play'])->whereNumber('id');
+    Route::post('public/series/{id}/refresh-poster', [PublicSeriesApiController::class, 'refreshPoster'])->whereNumber('id');
+    Route::options('public/{any}', fn () => response()->noContent()
+        ->header('Access-Control-Allow-Origin', '*')
+        ->header('Access-Control-Allow-Headers', 'Content-Type, Authorization, X-API-Key')
+        ->header('Access-Control-Allow-Methods', 'GET, POST, OPTIONS'))->where('any', '.*');
 });
 
 Route::middleware('guest:admin')->group(function () {
