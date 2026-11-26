@@ -41,7 +41,11 @@
                         <td>
                             @if($type === 'image')
                                 @php($imageUrl = \App\Support\MediaUrl::resolve($v))
-                                @if($imageUrl)<img class="thumb" src="{{ $imageUrl }}" alt="">@else<span class="text-secondary">-</span>@endif
+                                @if($imageUrl)
+                                    <img class="thumb" src="{{ $imageUrl }}" alt="">
+                                @else
+                                    <span class="text-secondary">-</span>
+                                @endif
                             @elseif($type === 'money')
                                 {{ number_format((float) $v, 2) }}
                             @elseif($type === 'coins')
@@ -52,7 +56,11 @@
                                 @php $statusLabels = ['draft' => 'ฉบับร่าง', 'published' => 'เผยแพร่', 'archived' => 'เก็บถาวร']; @endphp
                                 <span class="badge {{ $v === 'published' ? 'text-bg-success' : ($v === 'archived' ? 'text-bg-secondary' : 'text-bg-warning') }}">{{ $statusLabels[$v] ?? $v }}</span>
                             @elseif($type === 'featured')
-                                @if($v)<span class="badge text-bg-primary">แนะนำ</span>@else<span class="text-secondary">-</span>@endif
+                                @if($v)
+                                    <span class="badge text-bg-primary">แนะนำ</span>
+                                @else
+                                    <span class="text-secondary">-</span>
+                                @endif
                             @elseif($type === 'active')
                                 <span class="badge {{ $v ? 'text-bg-success' : 'text-bg-secondary' }}">{{ $v ? 'เปิด' : 'ปิด' }}</span>
                             @elseif($type === 'bank')
