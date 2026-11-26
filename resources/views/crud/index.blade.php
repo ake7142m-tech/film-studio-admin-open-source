@@ -37,48 +37,39 @@
             @forelse($rows as $row)
                 <tr>
                     @foreach($columns as $c)
-                        @php $v = data_get($row, $c['key']); $type = $c['type'] ?? 'text'; @endphp
-                        <td>
-                            @if($type === 'image')
-                                @php($imageUrl = \App\Support\MediaUrl::resolve($v))
-                                @if($imageUrl)
-                                    <img class="thumb" src="{{ $imageUrl }}" alt="">
-                                @else
-                                    <span class="text-secondary">-</span>
-                                @endif
-                            @elseif($type === 'money')
-                                {{ number_format((float) $v, 2) }}
-                            @elseif($type === 'coins')
-                                <span class="fw-semibold text-warning-emphasis">{{ number_format((int) $v) }}</span>
-                            @elseif($type === 'date')
-                                {{ $v ? \Illuminate\Support\Carbon::parse($v)->format('Y-m-d') : '-' }}
-                            @elseif($type === 'movie_status')
-                                @php $statusLabels = ['draft' => 'ฉบับร่าง', 'published' => 'เผยแพร่', 'archived' => 'เก็บถาวร']; @endphp
-                                <span class="badge {{ $v === 'published' ? 'text-bg-success' : ($v === 'archived' ? 'text-bg-secondary' : 'text-bg-warning') }}">{{ $statusLabels[$v] ?? $v }}</span>
-                            @elseif($type === 'featured')
-                                @if($v)
-                                    <span class="badge text-bg-primary">แนะนำ</span>
-                                @else
-                                    <span class="text-secondary">-</span>
-                                @endif
-                            @elseif($type === 'active')
-                                <span class="badge {{ $v ? 'text-bg-success' : 'text-bg-secondary' }}">{{ $v ? 'เปิด' : 'ปิด' }}</span>
-                            @elseif($type === 'bank')
-                                @php $bank = \App\Support\ThaiBanks::get((string) $v); @endphp
-                                @if($bank)
-                                    <span class="d-inline-flex align-items-center gap-2 text-nowrap">
-                                        <img src="{{ \App\Support\ThaiBanks::iconUrl((string) $v) }}" alt="" width="28" height="28" class="rounded shadow-sm">
-                                        <span>{{ $bank['thai_name'] }}</span>
-                                    </span>
-                                @else
-                                    <span class="text-secondary">-</span>
-                                @endif
-                            @elseif($type === 'banned')
-                                <span class="badge {{ $v ? 'text-bg-danger' : 'text-bg-success' }}">{{ $v ? 'ระงับ' : 'ปกติ' }}</span>
-                            @else
-                                {{ $v ?? '-' }}
-                            @endif
-                        </td>
+                        <?php
+                        $v = data_get($row, $c['key']);
+                        $type = $c['type'] ?? 'text';
+                        $cell = e($v ?? '-');
+                        if ($type === 'image') {
+                            $imageUrl = \App\Support\MediaUrl::resolve($v);
+                            $cell = $imageUrl
+                                ? '<img class="thumb" src="'.e($imageUrl).'" alt="">'
+                                : '<span class="text-secondary">-</span>';
+                        } elseif ($type === 'money') {
+                            $cell = number_format((float) $v, 2);
+                        } elseif ($type === 'coins') {
+                            $cell = '<span class="fw-semibold text-warning-emphasis">'.number_format((int) $v).'</span>';
+                        } elseif ($type === 'date') {
+                            $cell = $v ? \Illuminate\Support\Carbon::parse($v)->format('Y-m-d') : '-';
+                        } elseif ($type === 'movie_status') {
+                            $labels = ['draft' => 'ฉบับร่าง', 'published' => 'เผยแพร่', 'archived' => 'เก็บถาวร'];
+                            $class = $v === 'published' ? 'text-bg-success' : ($v === 'archived' ? 'text-bg-secondary' : 'text-bg-warning');
+                            $cell = '<span class="badge '.$class.'">'.e($labels[$v] ?? $v).'</span>';
+                        } elseif ($type === 'featured') {
+                            $cell = $v ? '<span class="badge text-bg-primary">แนะนำ</span>' : '<span class="text-secondary">-</span>';
+                        } elseif ($type === 'active') {
+                            $cell = '<span class="badge '.($v ? 'text-bg-success' : 'text-bg-secondary').'">'.($v ? 'เปิด' : 'ปิด').'</span>';
+                        } elseif ($type === 'bank') {
+                            $bank = \App\Support\ThaiBanks::get((string) $v);
+                            $cell = $bank
+                                ? '<span class="d-inline-flex align-items-center gap-2 text-nowrap"><img src="'.e(\App\Support\ThaiBanks::iconUrl((string) $v)).'" alt="" width="28" height="28" class="rounded shadow-sm"><span>'.e($bank['thai_name']).'</span></span>'
+                                : '<span class="text-secondary">-</span>';
+                        } elseif ($type === 'banned') {
+                            $cell = '<span class="badge '.($v ? 'text-bg-danger' : 'text-bg-success').'">'.($v ? 'ระงับ' : 'ปกติ').'</span>';
+                        }
+                        ?>
+                        <td>{!! $cell !!}</td>
                     @endforeach
                     <td class="text-end text-nowrap">
                         @foreach($actions as $a)
