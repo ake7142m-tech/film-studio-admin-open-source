@@ -39,6 +39,7 @@ return [
         'base_url' => env('SERIESJEEN_BASE_URL', 'https://api-v2.seriesjeen.online'),
         'api_key' => env('SERIESJEEN_API_KEY'),
         'timeout' => (int) env('SERIESJEEN_TIMEOUT', 20),
+        'sync_enabled' => (bool) env('SERIESJEEN_SYNC_ENABLED', true),
     ],
 
 ];

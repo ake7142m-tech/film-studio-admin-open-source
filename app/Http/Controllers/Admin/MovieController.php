@@ -17,6 +17,19 @@ class MovieController extends CrudController
     protected function searchable(): array { return ['title', 'slug', 'overview']; }
     protected function with(): array { return ['category']; }
 
+    protected function rowActions(): array
+    {
+        return [[
+            'label' => 'Refresh poster/ตอน',
+            'icon' => 'bi-arrow-clockwise',
+            'class' => 'btn-outline-info',
+            'route' => 'movies.refresh-media',
+            'method' => 'post',
+            'confirm' => 'ยืนยัน refresh poster และลิงก์ตอนจาก SeriesJeen?',
+            'when' => fn (Movie $row): bool => filled($row->external_id) && filled($row->source_api),
+        ]];
+    }
+
     protected function columns(): array
     {
         return [

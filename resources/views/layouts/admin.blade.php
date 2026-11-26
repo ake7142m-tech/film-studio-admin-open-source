@@ -23,6 +23,7 @@
         ['payment-methods.index', 'bi-credit-card', 'วิธีชำระเงิน', 'payment-methods.*'],
         ['admins.index', 'bi-shield-lock', 'ผู้ดูแลระบบ', 'admins.*'],
         ['integration', 'bi-cloud-arrow-down', 'นำเข้าซีรีส์จาก API', 'integration'],
+        ['api-clients.index', 'bi-key', 'เว็บไซต์ลูกค้า / API keys', 'api-clients.*'],
     ];
 @endphp
 <div class="d-flex">

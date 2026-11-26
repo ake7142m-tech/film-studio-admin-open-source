@@ -78,8 +78,7 @@ class PublicSeriesApiController extends Controller
             'per_page' => ['nullable', 'integer', 'min:1', 'max:100'],
         ]);
         if ($validator->fails()) {
-            return response()->json(['message' => 'Invalid request', 'errors' => $validator->errors()], 422)
-                ->header('Access-Control-Allow-Origin', '*');
+            return $this->json(['message' => 'Invalid request', 'errors' => $validator->errors()], 422, 'no-store');
         }
 
         $input = $validator->validated();
@@ -238,6 +237,10 @@ class PublicSeriesApiController extends Controller
 
     private function json(array $body, int $status = 200, string $cache = 'public, max-age=60'): JsonResponse
     {
+        if (request()->is('api/v1/public/*')) {
+            $body = ['version' => 'v1', ...$body];
+        }
+
         return response()->json($body, $status)
             ->header('Access-Control-Allow-Origin', '*')
             ->header('Access-Control-Allow-Headers', 'Content-Type, Authorization, X-API-Key')

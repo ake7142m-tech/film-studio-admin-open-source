@@ -25,14 +25,14 @@ class SeriesJeenClient
         return $this->json("api/platforms/{$platformId}/dramas", $query);
     }
 
-    public function drama(int $dramaId): array
+    public function drama(string $dramaId): array
     {
-        return $this->json("api/dramas/{$dramaId}");
+        return $this->json('api/dramas/'.rawurlencode($dramaId));
     }
 
-    public function episodes(int $dramaId, array $query = []): array
+    public function episodes(string $dramaId, array $query = []): array
     {
-        return $this->json("api/dramas/{$dramaId}/episodes", $query);
+        return $this->json('api/dramas/'.rawurlencode($dramaId).'/episodes', $query);
     }
 
     private function json(string $path, array $query = []): array

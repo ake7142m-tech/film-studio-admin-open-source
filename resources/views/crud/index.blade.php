@@ -24,11 +24,22 @@
     </div>
 </div>
 
+@if($prefix === 'movies')
+<form id="bulk-publish-form" method="post" action="{{ route_path('movies.bulk-publish') }}" class="card card-body shadow-sm mb-3 py-2">
+    @csrf
+    <div class="d-flex flex-wrap align-items-center gap-2">
+        <span class="small text-secondary"><i class="bi bi-check2-square me-1"></i>เลือกหนังจากตารางแล้วเผยแพร่พร้อมกัน</span>
+        <button id="bulk-publish-submit" class="btn btn-success btn-sm" type="submit" disabled><i class="bi bi-send-check me-1"></i>เผยแพร่รายการที่เลือก</button>
+    </div>
+</form>
+@endif
+
 <div class="card shadow-sm">
     <div class="table-responsive">
         <table class="table table-hover align-middle mb-0">
             <thead class="table-light">
             <tr>
+                @if($prefix === 'movies')<th class="text-center"><input id="select-all-movies" type="checkbox" class="form-check-input" aria-label="เลือกทั้งหมด"></th>@endif
                 @foreach($columns as $c)<th>{{ $c['label'] }}</th>@endforeach
                 <th class="text-end">จัดการ</th>
             </tr>
@@ -36,6 +47,7 @@
             <tbody>
             @forelse($rows as $row)
                 <tr>
+                    @if($prefix === 'movies')<td class="text-center"><input type="checkbox" class="form-check-input bulk-movie" value="{{ $row->id }}" aria-label="เลือก {{ $row->title }}"></td>@endif
                     @foreach($columns as $c)
                         <?php
                         $v = data_get($row, $c['key']);
@@ -94,7 +106,7 @@
                     </td>
                 </tr>
             @empty
-                <tr><td colspan="{{ count($columns) + 1 }}" class="text-center text-secondary py-5">ไม่พบข้อมูล</td></tr>
+                <tr><td colspan="{{ count($columns) + ($prefix === 'movies' ? 2 : 1) }}" class="text-center text-secondary py-5">ไม่พบข้อมูล</td></tr>
             @endforelse
             </tbody>
         </table>
@@ -102,4 +114,22 @@
 </div>
 
 <div class="mt-3">{{ $rows->links('pagination::bootstrap-5') }}</div>
+@if($prefix === 'movies')
+<script>
+(() => {
+    const form = document.getElementById('bulk-publish-form');
+    const submit = document.getElementById('bulk-publish-submit');
+    const selectAll = document.getElementById('select-all-movies');
+    const boxes = () => Array.from(document.querySelectorAll('.bulk-movie'));
+    const sync = () => { submit.disabled = boxes().every((box) => !box.checked); };
+    selectAll?.addEventListener('change', () => { boxes().forEach((box) => { box.checked = selectAll.checked; }); sync(); });
+    boxes().forEach((box) => box.addEventListener('change', sync));
+    form?.addEventListener('submit', (event) => {
+        const selected = boxes().filter((box) => box.checked);
+        if (!selected.length || !confirm('ยืนยันเปลี่ยนรายการที่เลือกเป็นเผยแพร่?')) { event.preventDefault(); return; }
+        selected.forEach((box) => { const input = document.createElement('input'); input.type = 'hidden'; input.name = 'movie_ids[]'; input.value = box.value; form.appendChild(input); });
+    });
+})();
+</script>
+@endif
 @endsection

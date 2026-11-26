@@ -9,7 +9,7 @@
 <div class="row g-3 mb-4">
     @foreach($stats as $s)
         <div class="col-6 col-lg">
-            <a href="{{ route_path($s['route']) }}" class="card text-decoration-none shadow-sm h-100">
+            <a href="{{ route_path($s['route'], $s['params'] ?? []) }}" class="card text-decoration-none shadow-sm h-100">
                 <div class="card-body">
                     <div class="text-secondary small">{{ $s['label'] }}</div>
                     <div class="fs-2 fw-bold text-dark">{{ number_format($s['count']) }}</div>

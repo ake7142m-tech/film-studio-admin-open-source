@@ -13,6 +13,9 @@ fi
 php artisan migrate --force
 php artisan db:seed --force
 
+# Autoscale instances may overlap; the scheduled command uses a shared lock.
+php artisan schedule:work --no-interaction >/tmp/filmadmin-scheduler.log 2>&1 &
+
 sed -i -E "s/^Listen[[:space:]]+[0-9]+/Listen ${port}/" /etc/apache2/ports.conf
 sed -i -E "s/<VirtualHost \*:[0-9]+>/<VirtualHost *:${port}>/" /etc/apache2/sites-available/000-default.conf
 exec apache2-foreground
