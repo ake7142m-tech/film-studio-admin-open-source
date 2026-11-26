@@ -5,7 +5,7 @@
     <div>
         <div class="text-primary small fw-semibold text-uppercase" style="letter-spacing:.1em">CONTENT IMPORT WORKFLOW</div>
         <h1 class="h4 mb-1 mt-2">นำเข้าซีรีส์จาก SeriesJeen API</h1>
-        <p class="text-secondary mb-0">กรอก API key เพื่อดึงรายการมาเลือก ตรวจสอบ และดูตัวอย่างก่อนบันทึกเป็นฉบับร่าง</p>
+        <p class="text-secondary mb-0">กรอก API key แล้วระบบจะดึงรายการและบันทึกเป็นฉบับร่างให้อัตโนมัติ</p>
     </div>
     <a href="{{ route_path('movies.index') }}" class="btn btn-outline-secondary"><i class="bi bi-collection-play me-1"></i> ดูคลังหนัง</a>
 </div>
@@ -36,7 +36,7 @@
         <div class="col-xl-7"><div class="card shadow-sm"><div class="card-header bg-white d-flex align-items-center gap-2"><div class="input-group input-group-sm" style="max-width:320px"><span class="input-group-text"><i class="bi bi-search"></i></span><input id="result-search" type="search" class="form-control" placeholder="ค้นหาชื่อเรื่อง..."></div><span class="text-secondary small ms-auto" id="selection-count"></span></div><div id="result-list" class="list-group list-group-flush"></div></div></div>
         <div class="col-xl-5"><div class="card shadow-sm preview-card"><div class="card-header bg-white d-flex align-items-center justify-content-between"><span class="fw-semibold"><i class="bi bi-play-circle me-1 text-primary"></i> พรีวิวรายการ</span><span class="badge text-bg-light" id="preview-source">API</span></div><div class="card-body" id="preview-panel"><div class="text-center text-secondary py-5"><i class="bi bi-film fs-1 d-block mb-2"></i>เลือกเรื่องเพื่อดูรายละเอียดและเครื่องเล่น</div></div></div></div>
     </div>
-    <div class="card shadow-sm mt-3"><div class="card-body d-flex flex-wrap align-items-center justify-content-between gap-3"><span class="text-secondary small"><i class="bi bi-check-circle text-success me-1"></i><strong id="footer-selection">0</strong> รายการจะถูกนำเข้าเป็นฉบับร่าง</span><button type="button" class="btn btn-primary" id="import-button"><i class="bi bi-database-add me-1"></i> นำเข้ารายการที่เลือก</button></div></div>
+    <div class="card shadow-sm mt-3"><div class="card-body d-flex flex-wrap align-items-center justify-content-between gap-3"><span class="text-secondary small"><i class="bi bi-check-circle text-success me-1"></i>ระบบจะบันทึกรายการทั้งหมดเป็นฉบับร่างทันทีหลังดึงข้อมูล</span><button type="button" class="btn btn-primary d-none" id="import-button"><i class="bi bi-database-add me-1"></i> นำเข้ารายการที่เลือก</button></div></div>
 </section>
 
 <style>
@@ -94,12 +94,20 @@
         updateSelection();
     };
 
+    const saveItems = async (items) => {
+        const response = await fetch(importUrl, { method:'POST', headers:{'Accept':'application/json','Content-Type':'application/json','X-CSRF-TOKEN':form.querySelector('[name="_token"]').value}, body:JSON.stringify({source:sourceSelect.value,items}) });
+        const payload = await response.json();
+        if (!response.ok || !payload.ok) throw new Error(payload.message || 'บันทึกรายการไม่สำเร็จ');
+        return payload;
+    };
+
     form.addEventListener('submit', async (event) => {
-        event.preventDefault(); hideAlert(); const button = document.getElementById('fetch-button'); button.disabled = true; button.innerHTML = '<span class="spinner-border spinner-border-sm me-1"></span> กำลังดึงข้อมูล...';
+        event.preventDefault(); hideAlert(); const button = document.getElementById('fetch-button'); button.disabled = true; button.innerHTML = '<span class="spinner-border spinner-border-sm me-1"></span> กำลังดึงและบันทึก...';
         try {
             const response = await fetch(form.action, { method:'POST', headers:{'Accept':'application/json','X-CSRF-TOKEN':form.querySelector('[name="_token"]').value}, body:new FormData(form) });
             const payload = await response.json(); if (!response.ok || !payload.ok) throw new Error(payload.message || (payload.details || []).join(', ') || 'ไม่สามารถดึงข้อมูลได้');
-            state.items = payload.items || []; state.selected = new Set(state.items.map((item) => String(item.external_id))); state.active = state.items[0] || null; document.getElementById('result-count').textContent = `(${state.items.length} รายการ)`; document.getElementById('preview-source').textContent = payload.endpoint || sourceSelect.value; results.classList.remove('d-none'); renderList(); if (state.active) renderPreview(state.active); showAlert('success', `<i class="bi bi-check-circle me-1"></i> พบ ${state.items.length} รายการจาก API แล้ว กรุณาตรวจสอบและเลือกก่อนนำเข้า`);
+            state.items = payload.items || []; state.selected = new Set(state.items.map((item) => String(item.external_id))); state.active = state.items[0] || null; document.getElementById('result-count').textContent = `(${state.items.length} รายการ)`; document.getElementById('preview-source').textContent = payload.endpoint || sourceSelect.value; results.classList.remove('d-none'); renderList(); if (state.active) renderPreview(state.active);
+            const saved = await saveItems(state.items); showAlert('success', `<i class="bi bi-check-circle me-1"></i> ดึงข้อมูลและบันทึกลงฐานข้อมูลแล้ว ${saved.count} รายการ`); window.setTimeout(() => { window.location.href = moviesUrl; }, 700);
         } catch (error) { showAlert('danger', `<i class="bi bi-exclamation-triangle me-1"></i> ${escapeHtml(error.message)}`); } finally { button.disabled = false; button.innerHTML = '<i class="bi bi-cloud-arrow-down me-1"></i> ดึงรายการ'; }
     });
 
