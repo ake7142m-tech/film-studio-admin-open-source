@@ -5,9 +5,11 @@ use App\Http\Controllers\Admin\CategoryController;
 use App\Http\Controllers\Admin\MemberController;
 use App\Http\Controllers\Admin\MovieController;
 use App\Http\Controllers\Admin\PaymentMethodController;
+use App\Http\Controllers\Api\AdminApiController;
 use App\Http\Controllers\Api\MovieApiController;
 use App\Http\Controllers\Api\PaymentApiController;
 use App\Http\Controllers\Api\PublicSeriesApiController;
+use App\Http\Controllers\Api\SeriesJeenApiController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\IntegrationController;
@@ -21,6 +23,12 @@ Route::prefix('api')->middleware('throttle:60,1')->group(function () {
     Route::get('movies', [MovieApiController::class, 'index']);
     Route::get('movies/{slug}', [MovieApiController::class, 'show'])->where('slug', '[A-Za-z0-9_-]+');
 
+    // Server-side SeriesJeen V2 proxy. The upstream API key never leaves this server.
+    Route::get('platforms', [SeriesJeenApiController::class, 'platforms']);
+    Route::get('platforms/{platformId}/dramas', [SeriesJeenApiController::class, 'dramas'])->whereNumber('platformId');
+    Route::get('dramas/{dramaId}', [SeriesJeenApiController::class, 'drama'])->whereNumber('dramaId');
+    Route::get('dramas/{dramaId}/episodes', [SeriesJeenApiController::class, 'episodes'])->whereNumber('dramaId');
+
     // Public data-provider API for client websites. Draft and archived items stay private.
     Route::get('public/home', [PublicSeriesApiController::class, 'home']);
     Route::get('public/platforms', [PublicSeriesApiController::class, 'platforms']);
@@ -31,10 +39,25 @@ Route::prefix('api')->middleware('throttle:60,1')->group(function () {
     Route::get('public/series/{id}/episodes', [PublicSeriesApiController::class, 'episodes'])->whereNumber('id');
     Route::post('public/episodes/{id}/play', [PublicSeriesApiController::class, 'play'])->whereNumber('id');
     Route::post('public/series/{id}/refresh-poster', [PublicSeriesApiController::class, 'refreshPoster'])->whereNumber('id');
-    Route::options('public/{any}', fn () => response()->noContent()
+    Route::options('{any}', fn () => response()->noContent()
         ->header('Access-Control-Allow-Origin', '*')
         ->header('Access-Control-Allow-Headers', 'Content-Type, Authorization, X-API-Key')
-        ->header('Access-Control-Allow-Methods', 'GET, POST, OPTIONS'))->where('any', '.*');
+        ->header('Access-Control-Allow-Methods', 'GET, POST, PUT, DELETE, OPTIONS'))->where('any', '.*');
+});
+
+// Admin sync and management API. It uses the existing admin session guard.
+Route::prefix('api')->middleware(['auth:admin', 'throttle:120,1'])->group(function () {
+    Route::get('admin/health', [AdminApiController::class, 'health']);
+    Route::post('admin/platforms/sync', [SeriesJeenApiController::class, 'syncPlatforms']);
+    Route::post('admin/dramas/sync', [SeriesJeenApiController::class, 'syncDramas']);
+    Route::get('admin/movies', [AdminApiController::class, 'movies']);
+    Route::post('admin/movies', [AdminApiController::class, 'storeMovie']);
+    Route::put('admin/movies/{id}', [AdminApiController::class, 'updateMovie'])->whereNumber('id');
+    Route::delete('admin/movies/{id}', [AdminApiController::class, 'destroyMovie'])->whereNumber('id');
+    Route::get('admin/bank-accounts', [AdminApiController::class, 'bankAccounts']);
+    Route::post('admin/bank-accounts', [AdminApiController::class, 'storeBankAccount']);
+    Route::put('admin/bank-accounts/{id}', [AdminApiController::class, 'updateBankAccount'])->whereNumber('id');
+    Route::delete('admin/bank-accounts/{id}', [AdminApiController::class, 'destroyBankAccount'])->whereNumber('id');
 });
 
 Route::middleware('guest:admin')->group(function () {

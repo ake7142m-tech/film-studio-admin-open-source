@@ -4,9 +4,12 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\SoftDeletes;
 
 class Movie extends Model
 {
+    use SoftDeletes;
+
     protected $fillable = [
         'external_id', 'source_api', 'category_id', 'title', 'slug', 'overview', 'poster_path', 'backdrop_path',
         'release_date', 'duration_minutes', 'age_rating', 'language', 'trailer_url',
