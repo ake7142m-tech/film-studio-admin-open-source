@@ -141,7 +141,16 @@ class IntegrationController extends Controller
 
                 foreach ($response->json('items', []) as $index => $item) {
                     $normalized = $this->normalizeV2Item($item, $index, $baseUrl);
-                    if ($normalized) $items[] = $normalized;
+                    if (!$normalized) continue;
+
+                    $normalized['episodes'] = $this->fetchV2Episodes(
+                        $baseUrl,
+                        $headers,
+                        (int) ($item['id'] ?? 0),
+                        (int) ($item['episodes_available'] ?? $item['episode_count'] ?? 1),
+                    );
+                    $normalized['playback_url'] = $normalized['episodes'][0]['video_url'] ?? null;
+                    $items[] = $normalized;
                 }
                 $endpoint = $baseUrl.$path;
                 if (count($items) >= 100) break;
@@ -287,6 +296,44 @@ class IntegrationController extends Controller
             }
         }
         return [];
+    }
+
+    private function fetchV2Episodes(string $baseUrl, array $headers, int $dramaId, int $episodeCount): array
+    {
+        if ($dramaId <= 0) return [];
+
+        $lastEpisode = max(1, min($episodeCount, 200));
+        $response = Http::timeout(20)
+            ->acceptJson()
+            ->withHeaders($headers)
+            ->get($baseUrl.'/api/dramas/'.$dramaId.'/episodes', [
+                'ep' => '1-'.$lastEpisode,
+            ]);
+
+        if (!$response->successful()) return [];
+
+        $episodes = [];
+        foreach ($response->json('episodes', []) as $episode) {
+            if (!is_array($episode)) continue;
+            $number = (int) ($episode['episode'] ?? 0);
+            foreach (($episode['parts'] ?? []) as $part) {
+                if (!is_array($part) || trim((string) ($part['url'] ?? '')) === '') continue;
+                $partNumber = (int) ($part['part'] ?? 1);
+                $partCount = (int) ($part['of'] ?? 1);
+                $title = $partCount > 1
+                    ? 'ตอนที่ '.$number.' · พาร์ต '.$partNumber.'/'.$partCount
+                    : 'ตอนที่ '.$number;
+                $episodes[] = [
+                    'id' => $dramaId.'-'.$number.'-'.$partNumber,
+                    'number' => $number,
+                    'title' => $title,
+                    'video_url' => trim((string) $part['url']),
+                    'thumbnail' => null,
+                ];
+            }
+        }
+
+        return $episodes;
     }
 
     private function normalizeItem(mixed $value, int $index, string $source): ?array

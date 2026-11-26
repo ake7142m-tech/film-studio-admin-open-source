@@ -97,6 +97,7 @@ class MovieApiController extends Controller
                 'number' => $episode['number'] ?? null,
                 'title' => $episode['title'] ?? null,
                 'thumbnail' => $episode['thumbnail'] ?? null,
+                'video_url' => $episode['video_url'] ?? null,
             ])->values()->all(),
             'episode_count' => count($movie->episodes ?? []),
             'is_featured' => (bool) $movie->is_featured,
