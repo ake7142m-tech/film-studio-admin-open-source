@@ -74,7 +74,8 @@
     const updateSelection = () => {
         const count = selectedItems().length;
         document.getElementById('selection-count').textContent = `${count}/${state.items.length} เลือกแล้ว`;
-        document.getElementById('footer-selection').textContent = count;
+        const footerSelection = document.getElementById('footer-selection');
+        if (footerSelection) footerSelection.textContent = count;
         document.getElementById('select-all').innerHTML = count === state.items.length && count > 0 ? '<i class="bi bi-x-square me-1"></i> ยกเลิกทั้งหมด' : '<i class="bi bi-check2-square me-1"></i> เลือกทั้งหมด';
     };
 
