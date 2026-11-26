@@ -16,6 +16,7 @@ use App\Http\Controllers\Api\SeriesJeenApiController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\IntegrationController;
+use App\Http\Controllers\WatchController;
 use Illuminate\Support\Facades\Route;
 
 // Public, read-only storefront API (no secrets are ever returned).
@@ -83,6 +84,11 @@ Route::prefix('api')->middleware(['auth:admin', 'throttle:120,1'])->group(functi
     Route::put('admin/bank-accounts/{id}', [AdminApiController::class, 'updateBankAccount'])->whereNumber('id');
     Route::delete('admin/bank-accounts/{id}', [AdminApiController::class, 'destroyBankAccount'])->whereNumber('id');
 });
+
+// Public storefront player. Only published, non-deleted movies are playable.
+Route::get('/watch/{slug}', [WatchController::class, 'show'])
+    ->where('slug', '[A-Za-z0-9_-]+')
+    ->name('watch');
 
 Route::middleware('guest:admin')->group(function () {
     Route::get('/login', [AuthController::class, 'showLogin'])->name('login');
