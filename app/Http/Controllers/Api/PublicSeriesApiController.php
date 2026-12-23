@@ -222,7 +222,7 @@ class PublicSeriesApiController extends Controller
             'number' => $episode['number'] ?? null,
             'title' => $episode['title'] ?? null,
             'thumbnail' => $episode['thumbnail'] ?? null,
-            'video_url' => $episode['video_url'] ?? null,
+            'has_playback' => filled($episode['video_url'] ?? null),
         ];
     }
 

@@ -3,6 +3,8 @@
 namespace App\Http\Controllers;
 
 use App\Models\Movie;
+use App\Models\MovieFavorite;
+use App\Models\WatchHistory;
 use App\Support\MediaUrl;
 use Illuminate\Http\Request;
 
@@ -25,7 +27,9 @@ class WatchController extends Controller
         $episodes = collect($movie->episodes ?? [])
             ->filter(fn ($episode) => is_array($episode) && filled($episode['video_url'] ?? null))
             ->values();
-        $selectedId = (string) $request->query('episode', '');
+        $member = $request->user('member');
+        $history = WatchHistory::where('member_id', $member->id)->where('movie_id', $movie->id)->first();
+        $selectedId = (string) $request->query('episode', $history?->episode_id ?? '');
         $selectedEpisode = $selectedId !== ''
             ? $episodes->first(fn (array $episode) => (string) ($episode['id'] ?? '') === $selectedId)
             : null;
@@ -38,6 +42,8 @@ class WatchController extends Controller
             'selectedEpisode' => $selectedEpisode,
             'playUrl' => $playUrl,
             'posterUrl' => MediaUrl::resolve($movie->poster_path),
+            'isFavorite' => MovieFavorite::where('member_id', $member->id)->where('movie_id', $movie->id)->exists(),
+            'history' => $history,
         ]);
     }
 }

@@ -16,6 +16,7 @@
                     $type = $f['type'] ?? 'text';
                     $current = $row->{$name} ?? null;
                     if ($current instanceof \DateTimeInterface) { $current = $current->format('Y-m-d'); }
+                    if ($type === 'json' && is_array($current)) { $current = json_encode($current, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES); }
                     $value = $type === 'password' ? '' : old($name, $current ?? ($f['default'] ?? null));
                     $invalid = $errors->has($name) ? 'is-invalid' : '';
                 @endphp
@@ -24,6 +25,9 @@
 
                     @if($type === 'textarea')
                         <textarea id="f_{{ $name }}" name="{{ $name }}" rows="4" class="form-control {{ $invalid }}">{{ $value }}</textarea>
+
+                    @elseif($type === 'json')
+                        <textarea id="f_{{ $name }}" name="{{ $name }}" rows="14" spellcheck="false" class="form-control font-monospace {{ $invalid }}">{{ $value }}</textarea>
 
                     @elseif($type === 'select')
                         <select id="f_{{ $name }}" name="{{ $name }}" class="form-select {{ $invalid }}">

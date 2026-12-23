@@ -217,6 +217,13 @@ abstract class CrudController extends Controller
                 continue;
             }
 
+            if ($type === 'json') {
+                $data[$name] = empty($validated[$name])
+                    ? null
+                    : json_decode($validated[$name], true, 512, JSON_THROW_ON_ERROR);
+                continue;
+            }
+
             // Empty optional inputs become NULL rather than ''.
             $data[$name] = ($validated[$name] ?? null) === '' ? null : ($validated[$name] ?? null);
         }

@@ -79,6 +79,9 @@
                                 : '<span class="text-secondary">-</span>';
                         } elseif ($type === 'banned') {
                             $cell = '<span class="badge '.($v ? 'text-bg-danger' : 'text-bg-success').'">'.($v ? 'ระงับ' : 'ปกติ').'</span>';
+                        } elseif ($type === 'admin_role') {
+                            $roles = ['owner' => 'เจ้าของระบบ', 'content_manager' => 'ผู้จัดการเนื้อหา', 'billing_manager' => 'ผู้จัดการการชำระเงิน'];
+                            $cell = e($roles[$v] ?? $v ?? '-');
                         }
                         ?>
                         <td>{!! $cell !!}</td>

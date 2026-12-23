@@ -22,6 +22,7 @@ class AdminController extends CrudController
             ['key' => 'name', 'label' => 'ชื่อ'],
             ['key' => 'username', 'label' => 'Username'],
             ['key' => 'phone', 'label' => 'เบอร์โทร'],
+            ['key' => 'role', 'label' => 'บทบาท', 'type' => 'admin_role'],
         ];
     }
 
@@ -32,6 +33,9 @@ class AdminController extends CrudController
             'phone' => ['label' => 'เบอร์โทร', 'type' => 'text', 'rules' => ['nullable', 'max:20']],
             'username' => ['label' => 'Username', 'type' => 'text',
                 'rules' => ['required', 'max:100', Rule::unique('admins', 'username')->ignore($id)]],
+            'role' => ['label' => 'บทบาท', 'type' => 'select', 'default' => 'content_manager', 'options' => [
+                'owner' => 'เจ้าของระบบ', 'content_manager' => 'ผู้จัดการเนื้อหา', 'billing_manager' => 'ผู้จัดการการชำระเงิน',
+            ], 'rules' => ['required', Rule::in(['owner', 'content_manager', 'billing_manager'])]],
             'password' => ['label' => 'รหัสผ่าน', 'type' => 'password',
                 'help' => $id ? 'เว้นว่างไว้ถ้าไม่ต้องการเปลี่ยนรหัสผ่าน' : null,
                 'rules' => $id ? ['nullable', 'min:8'] : ['required', 'min:8']],

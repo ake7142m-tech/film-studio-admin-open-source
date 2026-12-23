@@ -21,6 +21,7 @@ class MovieCatalogApiTest extends TestCase
             'status' => 'published',
             'is_featured' => true,
             'playback_url' => 'https://private.example/secret?token=do-not-return',
+            'episodes' => [['id' => 'ep-1', 'number' => 1, 'video_url' => 'https://cdn.example/watch.mp4']],
         ]);
         Movie::create(['title' => 'Hidden Draft', 'slug' => 'hidden-draft', 'status' => 'draft']);
 
@@ -30,6 +31,8 @@ class MovieCatalogApiTest extends TestCase
             ->assertJsonPath('data.0.is_featured', true);
         $this->assertStringNotContainsString('secret', $response->getContent());
         $this->assertStringNotContainsString('playback_url', $response->getContent());
+        $this->assertStringNotContainsString('cdn.example', $response->getContent());
+        $response->assertJsonPath('data.0.episodes.0.has_playback', true);
     }
 
     public function test_movie_api_filters_by_genre_and_search(): void

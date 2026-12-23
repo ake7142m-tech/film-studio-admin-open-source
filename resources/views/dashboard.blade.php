@@ -19,6 +19,13 @@
     @endforeach
 </div>
 
+@if($latestSyncRun)
+    <div class="alert {{ $latestSyncRun->status === 'failed' ? 'alert-danger' : ($latestSyncRun->status === 'partial' ? 'alert-warning' : 'alert-info') }}">
+        Sync ล่าสุด: {{ $latestSyncRun->status }} · สำเร็จ {{ $latestSyncRun->items_succeeded }}/{{ $latestSyncRun->items_total }}
+        @if($latestSyncRun->finished_at) · {{ $latestSyncRun->finished_at->format('d/m/Y H:i') }} @endif
+    </div>
+@endif
+
 <div class="card shadow-sm">
     <div class="card-header bg-white fw-semibold">หนังที่เพิ่มล่าสุด</div>
     <div class="table-responsive">

@@ -7,7 +7,9 @@ use App\Models\Category;
 use App\Models\Movie;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\Request;
+use Illuminate\Validation\ValidationException;
 use Illuminate\Validation\Rule;
+use Illuminate\Support\Facades\Validator;
 
 class MovieController extends CrudController
 {
@@ -87,6 +89,9 @@ class MovieController extends CrudController
             'playback_url' => ['label' => 'ลิงก์เล่นหนัง (ภายใน)', 'type' => 'url',
                 'help' => 'เก็บสำหรับผู้ดูแลระบบเท่านั้น จะไม่ถูกส่งออกผ่าน Movie API',
                 'rules' => ['nullable', 'url', 'max:2048']],
+            'episodes' => ['label' => 'ตอนและคำบรรยาย (JSON)', 'type' => 'json',
+                'help' => 'ตัวอย่าง: [{"id":"ep-1","number":1,"title":"ตอนที่ 1","video_url":"https://cdn.example/video.m3u8","subtitles":[{"url":"https://cdn.example/th.vtt","language":"th","label":"ไทย","default":true}]}]',
+                'default' => '[]', 'rules' => ['nullable', 'json', 'max:1000000']],
             'status' => ['label' => 'สถานะ', 'type' => 'select', 'default' => 'draft', 'options' => [
                 'draft' => 'ฉบับร่าง', 'published' => 'เผยแพร่', 'archived' => 'เก็บถาวร',
             ], 'rules' => ['required', Rule::in(['draft', 'published', 'archived'])]],
@@ -96,5 +101,40 @@ class MovieController extends CrudController
             'sort_order' => ['label' => 'ลำดับแสดงผล', 'type' => 'number', 'step' => '1', 'default' => 0,
                 'rules' => ['required', 'integer', 'min:0', 'max:65535']],
         ];
+    }
+
+    protected function validated(Request $request, ?Model $row): array
+    {
+        $data = parent::validated($request, $row);
+        if (!array_key_exists('episodes', $data) || $data['episodes'] === null) {
+            return $data;
+        }
+
+        if (!array_is_list($data['episodes']) || count($data['episodes']) > 1000) {
+            throw ValidationException::withMessages(['episodes' => 'ข้อมูลตอนต้องเป็นรายการ JSON และมีไม่เกิน 1,000 ตอน']);
+        }
+
+        foreach ($data['episodes'] as $index => $episode) {
+            $validator = Validator::make(['episode' => $episode], [
+                'episode' => ['required', 'array'],
+                'episode.id' => ['nullable', 'string', 'max:100'],
+                'episode.number' => ['nullable', 'integer', 'min:1'],
+                'episode.title' => ['nullable', 'string', 'max:200'],
+                'episode.video_url' => ['nullable', 'url', 'max:2048'],
+                'episode.subtitles' => ['nullable', 'array', 'max:20'],
+                'episode.subtitles.*.url' => ['required_with:episode.subtitles', 'url', 'max:2048'],
+                'episode.subtitles.*.language' => ['required_with:episode.subtitles', 'string', 'max:12'],
+                'episode.subtitles.*.label' => ['nullable', 'string', 'max:80'],
+                'episode.subtitles.*.default' => ['nullable', 'boolean'],
+            ]);
+
+            if ($validator->fails()) {
+                throw ValidationException::withMessages([
+                    'episodes' => 'ข้อมูลตอนลำดับที่ '.($index + 1).' ไม่ถูกต้อง: '.$validator->errors()->first(),
+                ]);
+            }
+        }
+
+        return $data;
     }
 }

@@ -6,6 +6,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Validation\ValidationException;
+use App\Services\LoginAuditService;
 
 class AuthController extends Controller
 {
@@ -14,7 +15,7 @@ class AuthController extends Controller
         return view('auth.login');
     }
 
-    public function login(Request $request): RedirectResponse
+    public function login(Request $request, LoginAuditService $audit): RedirectResponse
     {
         $credentials = $request->validate([
             'username' => ['required', 'string'],
@@ -22,9 +23,20 @@ class AuthController extends Controller
         ]);
 
         if (!Auth::guard('admin')->attempt($credentials, $request->boolean('remember'))) {
+            $audit->record($request, 'admin', $credentials['username'], false);
             throw ValidationException::withMessages(['username' => 'Username หรือรหัสผ่านไม่ถูกต้อง']);
         }
 
+        $admin = Auth::guard('admin')->user();
+        if ($admin->two_factor_confirmed_at) {
+            $request->session()->regenerate();
+            $request->session()->put('admin.two_factor_user_id', $admin->id);
+            Auth::guard('admin')->logout();
+
+            return redirect()->route('admin.two-factor.challenge');
+        }
+
+        $audit->record($request, 'admin', $credentials['username'], true, $admin->id);
         $request->session()->regenerate();
 
         return redirect()->intended(route_path('dashboard'));

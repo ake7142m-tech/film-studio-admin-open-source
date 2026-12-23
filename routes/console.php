@@ -13,3 +13,8 @@ Schedule::command('seriesjeen:sync')
     ->onOneServer()
     ->withoutOverlapping(300)
     ->when(fn (): bool => (bool) config('services.seriesjeen.sync_enabled', true));
+
+Schedule::command('db:backup')
+    ->daily()
+    ->onOneServer()
+    ->withoutOverlapping(120);

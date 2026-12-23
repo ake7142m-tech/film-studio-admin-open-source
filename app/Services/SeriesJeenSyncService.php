@@ -5,6 +5,8 @@ namespace App\Services;
 use App\Models\Movie;
 use App\Models\SyncRun;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Log;
 use Throwable;
 
 class SeriesJeenSyncService
@@ -59,7 +61,32 @@ class SeriesJeenSyncService
             'finished_at' => now(),
         ]);
 
-        return $run->fresh();
+        $run = $run->fresh();
+        if ($run->items_failed > 0) {
+            $token = (string) config('services.slack.notifications.bot_user_oauth_token');
+            $channel = (string) config('services.slack.notifications.channel');
+            if ($token !== '' && $channel !== '') {
+                try {
+                    $response = Http::withToken($token)->asForm()->post('https://slack.com/api/chat.postMessage', [
+                        'channel' => $channel,
+                        'text' => sprintf(
+                            'SeriesJeen sync %s: %d/%d items failed (run #%d).',
+                            $run->status,
+                            $run->items_failed,
+                            $run->items_total,
+                            $run->id,
+                        ),
+                    ]);
+                    if (!$response->successful() || !$response->json('ok')) {
+                        Log::warning('SeriesJeen sync alert could not be delivered', ['run_id' => $run->id, 'status' => $response->status()]);
+                    }
+                } catch (Throwable $exception) {
+                    Log::warning('SeriesJeen sync alert failed', ['run_id' => $run->id]);
+                }
+            }
+        }
+
+        return $run;
     }
 
     public function runWithLock(?int $movieId = null, string $triggeredBy = 'scheduler'): ?SyncRun

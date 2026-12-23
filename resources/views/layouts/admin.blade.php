@@ -15,15 +15,32 @@
 </head>
 <body class="bg-light">
 @php
+    $currentRole = auth('admin')->user()->role;
     $menu = [
         ['dashboard', 'bi-speedometer2', 'แดชบอร์ด', 'dashboard'],
         ['movies.index', 'bi-film', 'คลังหนัง', 'movies.*'],
         ['genres.index', 'bi-collection-play', 'หมวดหมู่ / แนวหนัง', 'genres.*'],
+        ['media-issues.index', 'bi-exclamation-triangle', 'รายงานปัญหาวิดีโอ', 'media-issues.*'],
         ['members.index', 'bi-people', 'สมาชิก', 'members.*'],
+        ['subscription-payments.index', 'bi-receipt', 'ตรวจสอบค่าสมาชิก', 'subscription-payments.*'],
         ['payment-methods.index', 'bi-credit-card', 'วิธีชำระเงิน', 'payment-methods.*'],
         ['admins.index', 'bi-shield-lock', 'ผู้ดูแลระบบ', 'admins.*'],
+        ['admin.two-factor.setup', 'bi-shield-check', 'ความปลอดภัยบัญชี', 'admin.two-factor.*'],
+        ['admin.login-audits.index', 'bi-clock-history', 'ประวัติเข้าสู่ระบบ', 'admin.login-audits.*'],
         ['integration', 'bi-cloud-arrow-down', 'นำเข้าซีรีส์จาก API', 'integration'],
         ['api-clients.index', 'bi-key', 'เว็บไซต์ลูกค้า / API keys', 'api-clients.*'],
+    ];
+    $restrictedMenus = [
+        'movies.index' => ['owner', 'content_manager'],
+        'genres.index' => ['owner', 'content_manager'],
+        'media-issues.index' => ['owner', 'content_manager'],
+        'integration' => ['owner', 'content_manager'],
+        'members.index' => ['owner', 'billing_manager'],
+        'subscription-payments.index' => ['owner', 'billing_manager'],
+        'payment-methods.index' => ['owner', 'billing_manager'],
+        'admins.index' => ['owner'],
+        'api-clients.index' => ['owner'],
+        'admin.login-audits.index' => ['owner'],
     ];
 @endphp
 <div class="d-flex">
@@ -31,6 +48,7 @@
         <div class="fs-5 fw-bold mb-4"><i class="bi bi-grid-1x2-fill me-2"></i>{{ config('app.name') }}</div>
         <ul class="nav nav-pills flex-column gap-1">
             @foreach($menu as [$route, $icon, $label, $pattern])
+                @if(isset($restrictedMenus[$route]) && !in_array($currentRole, $restrictedMenus[$route], true)) @continue @endif
                 <li class="nav-item">
                     <a class="nav-link {{ request()->routeIs($pattern) ? 'active' : '' }}" href="{{ route_path($route) }}">
                         <i class="bi {{ $icon }} me-2"></i>{{ $label }}
@@ -46,6 +64,7 @@
                 <button class="btn btn-outline-secondary btn-sm" data-bs-toggle="dropdown"><i class="bi bi-list"></i></button>
                 <ul class="dropdown-menu">
                     @foreach($menu as [$route, $icon, $label, $pattern])
+                        @if(isset($restrictedMenus[$route]) && !in_array($currentRole, $restrictedMenus[$route], true)) @continue @endif
                         <li><a class="dropdown-item" href="{{ route_path($route) }}"><i class="bi {{ $icon }} me-2"></i>{{ $label }}</a></li>
                     @endforeach
                 </ul>

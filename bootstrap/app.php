@@ -5,6 +5,8 @@ use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
 use Illuminate\Http\Request;
 use App\Http\Middleware\ClientApiKeyMiddleware;
+use App\Http\Middleware\RequireActiveMembership;
+use App\Http\Middleware\RequireAdminRole;
 
 return Application::configure(basePath: dirname(__DIR__))
     ->withRouting(
@@ -13,9 +15,17 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
-        $middleware->redirectGuestsTo(fn () => route_path('login'));
-        $middleware->redirectUsersTo(fn () => route_path('dashboard'));
-        $middleware->alias(['client.api' => ClientApiKeyMiddleware::class]);
+        $middleware->redirectGuestsTo(fn (Request $request) => $request->is('member/*') || $request->is('watch/*')
+            ? route('member.login')
+            : route_path('login'));
+        $middleware->redirectUsersTo(fn (Request $request) => $request->user('member')
+            ? route('membership.show')
+            : route_path('dashboard'));
+        $middleware->alias([
+            'client.api' => ClientApiKeyMiddleware::class,
+            'membership.active' => RequireActiveMembership::class,
+            'admin.role' => RequireAdminRole::class,
+        ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         $exceptions->shouldRenderJsonWhen(
